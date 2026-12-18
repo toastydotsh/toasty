@@ -22,11 +22,11 @@ type repositoryCloneCommand struct {
 func butterOriginForAPI(api string) string {
 	switch trimmed := strings.TrimRight(api, "/"); {
 	case trimmed == "https://api.toasty.codes" || trimmed == "https://api.toasty.codes:443":
-		return "https://git.toasty.codes"
+		return "https://btr.toasty.codes"
 	case localAPI(trimmed):
 		return "http://127.0.0.1:7700"
 	default:
-		return "https://git.toasty.sh"
+		return "https://btr.toasty.sh"
 	}
 }
 

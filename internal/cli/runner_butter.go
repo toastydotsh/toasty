@@ -66,14 +66,14 @@ func trustedRunnerURL(raw, apiOrigin string, hosts ...string) bool {
 }
 
 func validRunnerButter(butter runnerButter, apiOrigin string) bool {
-	var gitHosts, apiHosts []string
+	var butterHosts, apiHosts []string
 	switch host := strings.ToLower(hostOf(apiOrigin)); host {
 	case "api.toasty.sh":
-		gitHosts, apiHosts = []string{"git.toasty.sh"}, []string{"api.toasty.sh"}
+		butterHosts, apiHosts = []string{"btr.toasty.sh"}, []string{"api.toasty.sh"}
 	case "api.toasty.codes":
-		gitHosts, apiHosts = []string{"git.toasty.codes"}, []string{"api.toasty.codes"}
+		butterHosts, apiHosts = []string{"btr.toasty.codes"}, []string{"api.toasty.codes"}
 	}
-	return trustedRunnerURL(butter.URL, apiOrigin, gitHosts...) && !strings.HasSuffix(butter.URL, ".git") &&
+	return trustedRunnerURL(butter.URL, apiOrigin, butterHosts...) && !strings.HasSuffix(butter.URL, ".git") &&
 		strings.HasPrefix(butter.PrivateKey, runnerButterPrivateKeyHeader) && len(butter.PrivateKey) < 4096 &&
 		runnerButterKeyLine.MatchString(butter.PublicKey) && runnerSHA256.MatchString(butter.Tool.SHA256) &&
 		trustedRunnerURL(butter.Tool.URL, apiOrigin, apiHosts...)

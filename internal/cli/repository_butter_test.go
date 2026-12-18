@@ -13,15 +13,15 @@ func TestCloneAndLinkRunButter(t *testing.T) {
 		args []string
 		want []string
 	}{
-		{[]string{"clone", "acme/site"}, []string{"clone https://git.toasty.codes/acme/site site"}},
-		{[]string{"clone", "acme/site", "work"}, []string{"clone https://git.toasty.codes/acme/site work"}},
+		{[]string{"clone", "acme/site"}, []string{"clone https://btr.toasty.codes/acme/site site"}},
+		{[]string{"clone", "acme/site", "work"}, []string{"clone https://btr.toasty.codes/acme/site work"}},
 		{[]string{"clone", "-u", "upstream", "acme/site"}, []string{
-			"clone https://git.toasty.codes/acme/site site",
-			"-R site remote add upstream https://git.toasty.codes/acme/site",
+			"clone https://btr.toasty.codes/acme/site site",
+			"-R site remote add upstream https://btr.toasty.codes/acme/site",
 			"-R site fetch upstream",
 			"-R site remote remove origin",
 		}},
-		{[]string{"link", "acme/site"}, []string{"remote add origin https://git.toasty.codes/acme/site"}},
+		{[]string{"link", "acme/site"}, []string{"remote add origin https://btr.toasty.codes/acme/site"}},
 	} {
 		root := t.TempDir()
 		bin := filepath.Join(root, "bin")

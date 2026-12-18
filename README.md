@@ -224,7 +224,7 @@ Attest only full 40- or 64-character commit IDs the agent worked on, up to 100 p
 
 ### Clone and link
 
-toasty.sh hosts repositories with butter, so `toasty clone` and `toasty link` run butter; install it first. `toasty clone OWNER/REPO [DIRECTORY]` runs `butter clone` against `https://git.toasty.sh/OWNER/REPO`, or `https://git.toasty.codes/OWNER/REPO` when the effective API is `https://api.toasty.codes` (optionally with the default `:443` port), or local `toastd` at `http://127.0.0.1:7700` for a local API. Other API overrides keep the production host. `toasty link OWNER/REPO` adds that URL as a remote of the butter repository containing the current directory. Both name the remote `origin` by default; use `-u NAME` or `--set-upstream-name NAME` to override it.
+toasty.sh hosts repositories with butter, so `toasty clone` and `toasty link` run butter; install it first. `toasty clone OWNER/REPO [DIRECTORY]` runs `butter clone` against `https://btr.toasty.sh/OWNER/REPO`, or `https://btr.toasty.codes/OWNER/REPO` when the effective API is `https://api.toasty.codes` (optionally with the default `:443` port), or local `toastd` at `http://127.0.0.1:7700` for a local API. Other API overrides keep the production host. `toasty link OWNER/REPO` adds that URL as a remote of the butter repository containing the current directory. Both name the remote `origin` by default; use `-u NAME` or `--set-upstream-name NAME` to override it.
 
 butter signs in with an SSH key added under **Settings > Security > SSH keys** on toasty.sh; public repositories clone without one. The CLI never handles those keys.
 

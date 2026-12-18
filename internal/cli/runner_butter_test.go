@@ -8,7 +8,7 @@ import (
 
 func TestRunnerButterAssignment(t *testing.T) {
 	butter := map[string]any{
-		"url":        "https://git.toasty.codes/acme/site",
+		"url":        "https://btr.toasty.codes/acme/site",
 		"privateKey": runnerButterPrivateKeyHeader + "AAAA\n-----END OPENSSH PRIVATE KEY-----\n",
 		"publicKey":  "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIJ62z2dkwWluDoFVoL4L12ScT+1dBMAplR4IAj1Cbay",
 		"tool":       map[string]any{"sha256": strings.Repeat("b", 64), "url": "https://api.toasty.codes/butter-tools/" + strings.Repeat("b", 64)},
@@ -19,7 +19,7 @@ func TestRunnerButterAssignment(t *testing.T) {
 			copied[key] = value
 		}
 		change(copied)
-		raw, _ := json.Marshal(map[string]any{"id": "job", "assignmentToken": "assignment", "checkoutUrl": "https://git.toasty.codes/acme/site.git",
+		raw, _ := json.Marshal(map[string]any{"id": "job", "assignmentToken": "assignment", "checkoutUrl": "https://btr.toasty.codes/acme/site.git",
 			"commitOid": strings.Repeat("a", 64), "scope": "owner", "steps": []any{}, "vcpus": 1, "ramMiB": 256, "butter": copied})
 		return decodeRunnerAssignment(raw)
 	}
@@ -32,7 +32,8 @@ func TestRunnerButterAssignment(t *testing.T) {
 	}
 	for name, change := range map[string]func(map[string]any){
 		"foreign host": func(fields map[string]any) { fields["url"] = "https://git.example/acme/site" },
-		"git URL":      func(fields map[string]any) { fields["url"] = "https://git.toasty.codes/acme/site.git" },
+		"git host":     func(fields map[string]any) { fields["url"] = "https://git.toasty.codes/acme/site" },
+		"git URL":      func(fields map[string]any) { fields["url"] = "https://btr.toasty.codes/acme/site.git" },
 		"not a key":    func(fields map[string]any) { fields["privateKey"] = "secret" },
 		"public key":   func(fields map[string]any) { fields["publicKey"] = "ssh-rsa AAAA" },
 		"foreign tool": func(fields map[string]any) {
@@ -41,7 +42,7 @@ func TestRunnerButterAssignment(t *testing.T) {
 		"short sha": func(fields map[string]any) {
 			fields["tool"] = map[string]any{"sha256": "bb", "url": butter["tool"].(map[string]any)["url"]}
 		},
-		"plain http":    func(fields map[string]any) { fields["url"] = "http://git.toasty.codes/acme/site" },
+		"plain http":    func(fields map[string]any) { fields["url"] = "http://btr.toasty.codes/acme/site" },
 		"unknown field": func(fields map[string]any) { fields["extra"] = true },
 	} {
 		job, err := assignment(change)

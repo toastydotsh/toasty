@@ -20,9 +20,9 @@ func TestAgentGrantSelectionExpiryAndOriginMapping(t *testing.T) {
 	if _, err := selectAgentGrant(config, "owner", "repo", &agent, "push", 3999999999); err != nil {
 		t.Fatal(err)
 	}
-	for _, test := range []struct{ api, want string }{{"https://api.toasty.codes", "https://git.toasty.codes"}, {"https://api.toasty.codes:443///", "https://git.toasty.codes"},
-		{"https://api.toasty.sh", "https://git.toasty.sh"}, {"http://api.toasty.codes", "https://git.toasty.sh"}, {"https://API.toasty.codes", "https://git.toasty.sh"},
-		{"https://api.toasty.codes/extra", "https://git.toasty.sh"}, {"https://api.toasty.localhost", "http://127.0.0.1:7700"}, {"http://127.0.0.1:8787", "http://127.0.0.1:7700"}} {
+	for _, test := range []struct{ api, want string }{{"https://api.toasty.codes", "https://btr.toasty.codes"}, {"https://api.toasty.codes:443///", "https://btr.toasty.codes"},
+		{"https://api.toasty.sh", "https://btr.toasty.sh"}, {"http://api.toasty.codes", "https://btr.toasty.sh"}, {"https://API.toasty.codes", "https://btr.toasty.sh"},
+		{"https://api.toasty.codes/extra", "https://btr.toasty.sh"}, {"https://api.toasty.localhost", "http://127.0.0.1:7700"}, {"http://127.0.0.1:8787", "http://127.0.0.1:7700"}} {
 		if got := butterOriginForAPI(test.api); got != test.want {
 			t.Fatal("butter/API pair broadened", test.api, got)
 		}

@@ -185,7 +185,9 @@ func validRunnerAssignment(job runnerAssignment, apiOrigin string) bool {
 	}
 	apiHost, checkoutHost := strings.ToLower(api.Hostname()), strings.ToLower(checkout.Hostname())
 	localAPI := apiHost == "localhost" || apiHost == "127.0.0.1" || strings.HasSuffix(apiHost, ".localhost")
-	hostedGit := api.Scheme == "https" && (apiHost == "api.toasty.sh" && (checkoutHost == "git.toasty.sh" || checkoutHost == "toasty.sh") || apiHost == "api.toasty.codes" && checkoutHost == "git.toasty.codes")
+	// toasty.sh serves repositories at btr hosts (toasty.sh D263); production keeps git.toasty.sh until its butter cutover.
+	hostedGit := api.Scheme == "https" && (apiHost == "api.toasty.sh" && (checkoutHost == "btr.toasty.sh" || checkoutHost == "git.toasty.sh" || checkoutHost == "toasty.sh") ||
+		apiHost == "api.toasty.codes" && (checkoutHost == "btr.toasty.codes" || checkoutHost == "git.toasty.codes"))
 	trusted := checkout.Scheme == "https" && (checkout.Port() == "" || checkout.Port() == "443") && hostedGit || localAPI && checkout.Scheme == "http" && (checkoutHost == "127.0.0.1" || checkoutHost == "localhost")
 	if !trusted || !strings.HasSuffix(checkout.EscapedPath(), ".git") || checkout.RawQuery != "" || checkout.ForceQuery || strings.Contains(job.CheckoutURL, "#") || checkout.User != nil {
 		return false
