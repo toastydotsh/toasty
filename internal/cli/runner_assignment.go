@@ -23,6 +23,7 @@ type runnerAssignment struct {
 	Artifact     *runnerArtifact   `json:"artifact"`
 	CacheWrite   bool              `json:"cacheWrite"`
 	RepositoryID *string           `json:"repositoryId"`
+	Butter       *runnerButter     `json:"butter"`
 }
 
 type runnerStep struct {
@@ -195,7 +196,13 @@ func validRunnerAssignment(job runnerAssignment, apiOrigin string) bool {
 	if !validAgentIdentity(agentIdentity{ID: job.ID, Name: "job"}) {
 		return false
 	}
+	if job.Butter != nil && !validRunnerButter(*job.Butter, apiOrigin) {
+		return false
+	}
 	private := append([]string{job.Token}, job.SecretValues...)
+	if job.Butter != nil {
+		private = append(private, job.Butter.PrivateKey)
+	}
 	if privateJSON(job.ID, private) {
 		return false
 	}
@@ -249,7 +256,7 @@ func validRunnerAssignment(job runnerAssignment, apiOrigin string) bool {
 func decodeRunnerAssignment(data []byte) (runnerAssignment, error) {
 	invalid := errors.New("invalid job assignment")
 	var job runnerAssignment
-	fields := []string{"id", "assignmentToken", "checkoutUrl", "commitOid", "scope", "steps", "vcpus", "ramMiB", "environment", "secretValues", "artifact", "cacheWrite", "repositoryId"}
+	fields := []string{"id", "assignmentToken", "checkoutUrl", "commitOid", "scope", "steps", "vcpus", "ramMiB", "environment", "secretValues", "artifact", "cacheWrite", "repositoryId", "butter"}
 	record, err := apiObject(data, fields, "invalid job assignment")
 	if err != nil {
 		return job, invalid
@@ -351,6 +358,26 @@ func decodeRunnerAssignment(data []byte) (runnerAssignment, error) {
 		}
 		for _, key := range []string{"name", "path"} {
 			if err := configField(object, key, "string", "", false); err != nil {
+				return job, invalid
+			}
+		}
+	}
+	if butter, exists := record["butter"]; exists && string(butter) != "null" {
+		object, err := apiObject(butter, []string{"url", "privateKey", "publicKey", "tool"}, "invalid job assignment")
+		if err != nil || len(object) != 4 {
+			return job, invalid
+		}
+		for _, key := range []string{"url", "privateKey", "publicKey"} {
+			if err := configField(object, key, "string", "", false); err != nil {
+				return job, invalid
+			}
+		}
+		tool, err := apiObject(object["tool"], []string{"sha256", "url"}, "invalid job assignment")
+		if err != nil || len(tool) != 2 {
+			return job, invalid
+		}
+		for _, key := range []string{"sha256", "url"} {
+			if err := configField(tool, key, "string", "", false); err != nil {
 				return job, invalid
 			}
 		}

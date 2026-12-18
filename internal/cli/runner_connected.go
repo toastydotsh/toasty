@@ -85,7 +85,7 @@ func (runner *runnerEngine) close() {
 }
 
 func (runner *runnerEngine) capabilities() []string {
-	capabilities := []string{"workflow-environment-v1", "cpu-slots-v1", "repository-actions-v1"}
+	capabilities := []string{"workflow-environment-v1", "cpu-slots-v1", "repository-actions-v1", "butter-checkout-v1"}
 	if runtime.GOOS != "windows" {
 		capabilities = append(capabilities, "workflow-artifacts-v1", "repository-action-outputs-v1")
 		if runner.githubAvailable == nil {

@@ -32,6 +32,9 @@ func runnerCheckout(ctx context.Context, job runnerAssignment, root, api string)
 	if !validRunnerAssignment(job, api) {
 		return errors.New("invalid job assignment")
 	}
+	if job.Butter != nil {
+		return runnerButterCheckout(ctx, job, root)
+	}
 	for index, args := range [][]string{{"clone", "--no-checkout", "--", job.CheckoutURL, "source"}, {"-C", "source", "checkout", "--detach", job.CommitOID}} {
 		if ctx.Err() != nil {
 			return ctx.Err()
