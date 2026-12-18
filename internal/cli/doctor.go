@@ -53,17 +53,18 @@ func doctor(stdout io.Writer) error {
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
-	git, err := repositoryProcess("git", []string{"--version"})
+	butter, err := repositoryProcess("butter", []string{"--version"})
 	if err != nil {
-		return fmt.Errorf("unable to run Git: %s", processError(err))
+		_, err = fmt.Fprintln(stdout, "butter    not installed (needed for clone and link)")
+		return err
 	}
-	if err := git.Run(); err != nil {
+	if err := butter.Run(); err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
-			return fmt.Errorf("Git health check failed (%s)", processStatus(exit.ProcessState))
+			return fmt.Errorf("butter health check failed (%s)", processStatus(exit.ProcessState))
 		}
-		return fmt.Errorf("unable to run Git: %s", processError(err))
+		return fmt.Errorf("unable to run butter: %s", processError(err))
 	}
-	_, err = fmt.Fprintln(stdout, "git       ok (HTTPS credential helper ready)")
+	_, err = fmt.Fprintln(stdout, "butter    ok")
 	return err
 }

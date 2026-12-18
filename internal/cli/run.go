@@ -20,9 +20,8 @@ const cliHelp = `toasty: the toasty.sh command line (also installed as tsy)
   access request [options] <repo>  request human-approved agent access
   access wait [request]    resume waiting for human approval
   access view <owner/repo> view a repo with an approved agent grant
-  clone [options] <repo>   clone a repository over HTTPS
-  link [options] <repo>    link the local Git repository
-  git-credential <op>      serve credentials to Git
+  clone [options] <repo>   clone a repository with butter
+  link [options] <repo>    add the repository as a butter remote
   machine enroll [options] enroll with a setup key or owner session
   machine run <id>        send heartbeats in the foreground
   machine heartbeat <id>  send one heartbeat
@@ -33,8 +32,7 @@ const cliHelp = `toasty: the toasty.sh command line (also installed as tsy)
   version                  print version
 
 Clone and link options:
-  -u, --set-upstream-name <name>  set the Git remote name (default: origin)
-      --jj / --no-jj              enable or disable colocated jj setup
+  -u, --set-upstream-name <name>  set the butter remote name (default: origin)
 
 Repository creation options:
       --public / --private        set visibility (default: private)
@@ -62,7 +60,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	case "secret":
 		return secretCommand(args[1:], stdin, stdout)
 	case "clone", "link":
-		return repositoryGit(args[1:], command == "clone", stdin, stdout, stderr)
+		return repositoryClone(args[1:], command == "clone", stdin, stdout, stderr)
 	case "repo":
 		return repositoryCommand(args[1:], stdout, stderr)
 	case "access":
@@ -87,8 +85,6 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 			return attestAgentCommits(args[2:], stdout)
 		}
 		return fmt.Errorf("usage: toasty agent register <name> | toasty agent list | toasty agent attest <owner/repo> <commit-oid>...")
-	case "git-credential":
-		return gitCredentialCommand(args[1:], stdin, stdout)
 	case "login":
 		return login(stdin, stdout, stderr)
 	case "version", "--version", "-V":

@@ -5,8 +5,6 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -22,55 +20,51 @@ func TestAgentGrantSelectionExpiryAndOriginMapping(t *testing.T) {
 	if _, err := selectAgentGrant(config, "owner", "repo", &agent, "push", 3999999999); err != nil {
 		t.Fatal(err)
 	}
-	for _, test := range []struct{ api, want string }{{"https://api.toasty.codes", "git.toasty.codes"}, {"https://api.toasty.codes:443///", "git.toasty.codes"}, {"https://api.toasty.sh", "git.toasty.sh"}, {"http://api.toasty.codes", "git.toasty.sh"}, {"https://API.toasty.codes", "git.toasty.sh"}, {"https://api.toasty.codes/extra", "git.toasty.sh"}} {
-		if got := gitHostForAPI(test.api); got != test.want {
-			t.Fatal("Git/API pair broadened", test.api, got)
+	for _, test := range []struct{ api, want string }{{"https://api.toasty.codes", "https://git.toasty.codes"}, {"https://api.toasty.codes:443///", "https://git.toasty.codes"},
+		{"https://api.toasty.sh", "https://git.toasty.sh"}, {"http://api.toasty.codes", "https://git.toasty.sh"}, {"https://API.toasty.codes", "https://git.toasty.sh"},
+		{"https://api.toasty.codes/extra", "https://git.toasty.sh"}, {"https://api.toasty.localhost", "http://127.0.0.1:7700"}, {"http://127.0.0.1:8787", "http://127.0.0.1:7700"}} {
+		if got := butterOriginForAPI(test.api); got != test.want {
+			t.Fatal("butter/API pair broadened", test.api, got)
 		}
 	}
 }
 
 func TestAgentMintIsFreshAndRevocationNeverUsesHuman(t *testing.T) {
-	for _, binary := range contractBinaries(t) {
-		root := t.TempDir()
-		path := filepath.Join(root, "profile", "config.json")
-		var calls atomic.Int64
-		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			if request.Header.Get("Authorization") != "Lineage fixture-lineage" {
-				t.Error("minting substituted human credentials")
-			}
-			if calls.Add(1) == 1 {
-				io.WriteString(writer, `{"accessToken":"`+fixtureAgentToken+`"}`)
-			} else {
-				writer.WriteHeader(403)
-				io.WriteString(writer, `{"error":"grant revoked"}`)
-			}
-		}))
-		writeConfigFixture(t, path, fullConfig(server.URL))
-		before, _ := os.ReadFile(path)
-		env := []string{"TOASTY_AGENT_ID=agent", "TOASTY_CONFIG_DIR=" + filepath.Dir(path), "TOASTY_API_URL=" + server.URL}
-		first := invokeInput(t, binary, root, []string{"git-credential", "get"}, env, []byte(agentGitInput))
-		second := invokeInput(t, binary, root, []string{"git-credential", "get"}, env, []byte(agentGitInput))
-		server.Close()
-		if first.Code != 0 || !strings.Contains(first.Stdout, fixtureAgentToken) || second.Code != 1 || second.Stdout != "quit=true\n\n" || calls.Load() != 2 {
-			t.Fatal("minted token was cached or revocation fell back")
+	isolatedConfig(t)
+	var calls atomic.Int64
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.Header.Get("Authorization") != "Lineage fixture-lineage" {
+			t.Error("minting substituted human credentials")
 		}
-		after, _ := os.ReadFile(path)
-		if string(before) != string(after) {
-			t.Fatal("minting persisted or altered credentials")
+		if calls.Add(1) == 1 {
+			io.WriteString(writer, `{"accessToken":"`+fixtureAgentToken+`"}`)
+		} else {
+			writer.WriteHeader(403)
+			io.WriteString(writer, `{"error":"grant revoked"}`)
 		}
+	}))
+	defer server.Close()
+	t.Setenv("TOASTY_API_URL", server.URL)
+	config := fullConfig(server.URL)
+	agent := "agent"
+	first, err := mintAgentToken(t.Context(), config, "owner", "repo", &agent, "push")
+	if err != nil || first != fixtureAgentToken {
+		t.Fatal("mint failed", err)
+	}
+	if second, err := mintAgentToken(t.Context(), config, "owner", "repo", &agent, "push"); err == nil || second != "" || calls.Load() != 2 {
+		t.Fatal("minted token was cached or revocation fell back")
 	}
 }
 
 func TestUnsafeMintResponsesAndRedirectsNeverEmitCredentials(t *testing.T) {
-	goBinary := goBinaryForTests(t)
-	root := t.TempDir()
-	path := filepath.Join(root, "profile", "config.json")
+	isolatedConfig(t)
 	var targetCalls atomic.Int64
 	target := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		targetCalls.Add(1)
 		io.WriteString(writer, `{"accessToken":"foreign-token"}`)
 	}))
 	defer target.Close()
+	agent := "agent"
 	for _, scenario := range []string{"empty", "newline", "missing", "wrong-type", "duplicate", "reflected-error", "redirect"} {
 		server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 			switch scenario {
@@ -91,11 +85,11 @@ func TestUnsafeMintResponsesAndRedirectsNeverEmitCredentials(t *testing.T) {
 				http.Redirect(writer, request, target.URL, http.StatusTemporaryRedirect)
 			}
 		}))
-		writeConfigFixture(t, path, fullConfig(server.URL))
-		result := invokeInput(t, goBinary, root, []string{"git-credential", "get"}, []string{"TOASTY_AGENT_ID=agent", "TOASTY_CONFIG_DIR=" + filepath.Dir(path), "TOASTY_API_URL=" + server.URL}, []byte(agentGitInput))
+		t.Setenv("TOASTY_API_URL", server.URL)
+		token, err := mintAgentToken(t.Context(), fullConfig(server.URL), "owner", "repo", &agent, "push")
 		server.Close()
-		if result.Code != 1 || result.Stdout != "quit=true\n\n" || strings.Contains(result.Stderr, "fixture-lineage") || strings.Contains(result.Stderr, "human-fallback") {
-			t.Fatal("mint response failed open or exposed secrets", scenario)
+		if err == nil || token != "" || strings.Contains(err.Error(), "fixture-lineage") || strings.Contains(err.Error(), "human-fallback") {
+			t.Fatal("mint response failed open or exposed secrets", scenario, err)
 		}
 	}
 	if targetCalls.Load() != 0 {
@@ -104,7 +98,7 @@ func TestUnsafeMintResponsesAndRedirectsNeverEmitCredentials(t *testing.T) {
 }
 
 func TestMintCancellationAndEarlyHostRejection(t *testing.T) {
-	path := isolatedConfig(t)
+	isolatedConfig(t)
 	started := make(chan struct{})
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) { close(started); <-request.Context().Done() }))
 	defer server.Close()
@@ -127,13 +121,5 @@ func TestMintCancellationAndEarlyHostRejection(t *testing.T) {
 		}
 	case <-time.After(time.Second):
 		t.Fatal("mint ignored cancellation")
-	}
-	writeFixture(t, path, "invalid configuration", 0600)
-	t.Setenv("TOASTY_AGENT_ID", "agent")
-	t.Setenv("TOASTY_API_URL", "https://api.toasty.codes")
-	var output strings.Builder
-	err := gitCredentialCommand([]string{"get"}, strings.NewReader(agentGitInput), &output)
-	if err == nil || err.Error() != "agent credential request is outside git.toasty.codes" || output.String() != "quit=true\n\n" {
-		t.Fatal("foreign host read private config before rejection", err)
 	}
 }

@@ -2,7 +2,7 @@
 
 `toasty` is the human command-line client for [toasty.sh](https://toasty.sh). Installers also add `tsy`, a short alias.
 
-The CLI supports browser-based device login, account inspection, human-approved agent access, repository creation and metadata, Git clone and push authentication, and production diagnostics.
+The CLI supports browser-based device login, account inspection, human-approved agent access, repository creation and metadata, cloning and linking repositories with butter, and production diagnostics.
 
 ## Go migration
 
@@ -29,12 +29,6 @@ Use a separate `TOASTY_CONFIG_DIR` to log in to another API when the profile alr
 contains agent, pending-request, grant or machine records.
 Verification URLs must use HTTP(S) without embedded credentials.
 
-The Go Git helper mints a fresh token for the selected agent's live push grant,
-repository and API. Agent failures return `quit=true` so Git cannot try a human
-credential helper. Other API profiles need their own explicit `api_url` binding;
-legacy profiles with custom API overrides and no binding fail closed. Clone/link
-configure the invoked binary's stable installation path as the Git helper.
-
 `access view` uses a live pull grant and honors `TOASTY_AGENT_ID` when set. It omits
 the token-bearing self URL and refuses documents containing private credentials.
 `agent attest` requires an explicit agent and a live push grant. It validates the
@@ -54,11 +48,8 @@ private pending-request storage as `access wait`.
 
 `repo view` supports anonymous reads or the API-bound human session. `repo create`
 preserves explicit visibility, namespace selection, JSON output and unconfirmed
-Git initialization warnings. An uncertain creation is never retried automatically.
-`clone` and `link` preserve remote-name and jj preferences, reset inherited Git
-credential helpers for the selected host, enable path-scoped lookup and retain
-the installation symlink as the helper entrypoint. They never put credentials
-in Git arguments or remote URLs.
+storage warnings. An uncertain creation is never retried automatically.
+`clone` and `link` run butter and honor the configured remote name.
 
 `secret set` keeps values and reauthentication proofs out of arguments and output.
 It supports bounded UTF-8 files or stdin, hidden terminal input, password/TOTP
@@ -224,41 +215,24 @@ Use a registered agent's random ID for authenticated work on public or private r
 toasty access request --agent AGENT_ID --push --ttl 2592000 OWNER/REPO
 # An eligible human approves with a passkey, authenticator, or email code.
 toasty access wait
-toasty link --jj OWNER/REPO
-export TOASTY_AGENT_ID=AGENT_ID
-# After the owner authorizes publication of this bookmark:
-jj git push -b BOOKMARK --remote=origin
 toasty agent attest OWNER/REPO FULL_COMMIT_OID [ANOTHER_FULL_COMMIT_OID]
 ```
 
-`TOASTY_AGENT_ID` selects only that agent's live push grant for the exact repository. Clone and link enable repository-path credential requests; rerun `toasty link` for older checkouts. Agent credential failures stop helper lookup instead of using the human session or another helper. Without `TOASTY_AGENT_ID`, the human credential path remains available.
+`TOASTY_AGENT_ID` selects only that agent's live grant for the exact repository.
 
 Attest only full 40- or 64-character commit IDs the agent worked on, up to 100 per invocation. Pushing imported ancestors does not make them AI-assisted. Attestations require a live push grant even for public repositories; they record authenticated participation claims, not independently proven authorship or portable Git signatures. Retries are idempotent. If a batch partially succeeds, replay it; a 409 `contribution_index_pending` means to retry after indexing catches up. Attestation limits are 1000 new receipts per repository per hour and 50 agents per commit.
 
-`toasty clone` uses the canonical `https://git.toasty.sh/OWNER/REPO.git` remote. When the effective API is `https://api.toasty.codes` (optionally with the default `:443` port), it uses `https://git.toasty.codes/OWNER/REPO.git` instead. Other API overrides retain the production Git target. `toasty link` adds the selected remote to the Git repository containing the current directory, including a bare repository. Both commands name the remote `origin` by default; use `-u NAME` or `--set-upstream-name NAME` to override it. Add `--jj` to run `jj git init --colocate` at the repository root after Git setup succeeds. Use `--no-jj` to override a configured jj default; jj setup requires a working tree.
+### Clone and link
 
-Private repository authentication uses HTTP Basic with username `toasty` and the existing human session as its password. Clone and link configure a URL-scoped local helper so ordinary `git fetch` and `git push` work. Git configuration stores the helper command, never the session token. Public repositories remain anonymously cloneable without a session.
+toasty.sh hosts repositories with butter, so `toasty clone` and `toasty link` run butter; install it first. `toasty clone OWNER/REPO [DIRECTORY]` runs `butter clone` against `https://git.toasty.sh/OWNER/REPO`, or `https://git.toasty.codes/OWNER/REPO` when the effective API is `https://api.toasty.codes` (optionally with the default `:443` port), or local `toastd` at `http://127.0.0.1:7700` for a local API. Other API overrides keep the production host. `toasty link OWNER/REPO` adds that URL as a remote of the butter repository containing the current directory. Both name the remote `origin` by default; use `-u NAME` or `--set-upstream-name NAME` to override it.
 
-The helper is also available directly as `toasty git-credential get|store|erase`. It follows Git's credential protocol and returns credentials only for HTTPS requests to the Git host selected by the effective API, with an optional default `:443` port. In agent mode, the requested repository path must match the selected agent's live push grant. Foreign hosts, cross-environment hosts and out-of-scope paths fail with `quit=true` and a nonzero exit status.
-
-Keep the same API, isolated profile and selected agent for staging Git operations:
-
-```sh
-export TOASTY_API_URL=https://api.toasty.codes
-export TOASTY_CONFIG_DIR="$HOME/.config/toasty.sh/staging/toasty"
-export TOASTY_AGENT_ID=STAGING_AGENT_ID
-toasty link --no-jj -u staging OWNER/REPO
-git push staging HEAD:refs/heads/main
-```
-
-Use an existing human-approved staging pull/push grant for that exact repository. Every credential lookup refreshes a token under the grant's original expiry; it never extends the grant. The helper command stored by clone/link contains only the executable path, so retain these environment settings when running Git. A production profile or grant does not provide staging authorization.
+butter signs in with an SSH key added under **Settings > Security > SSH keys** on toasty.sh; public repositories clone without one. The CLI never handles those keys.
 
 Configuration defaults to `~/.config/toasty/config.json` on Linux and macOS (an existing `~/.config/co` directory from before the rename keeps being used), and `%APPDATA%\toasty\config.json` on Windows. A set `XDG_CONFIG_HOME` selects its `co/config.json` on any platform. Windows config directories, files and locks use protected current-user-only ACLs; the CLI rejects config directories/files owned by another identity or represented by a reparse point. In addition to the managed `session_token`, you can set command defaults:
 
 ```json
 {
-  "upstream_name": "toasty",
-  "jj": true
+  "upstream_name": "toasty"
 }
 ```
 

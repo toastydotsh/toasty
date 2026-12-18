@@ -183,12 +183,12 @@ func createRepository(ctx context.Context, command createRepositoryCommand, stdo
 			return err
 		}
 	} else {
-		if _, err := fmt.Fprintf(stdout, "Created %s/%s (%s)\n  web  https://toasty.sh/%s/%s\n  git  https://%s/%s/%s.git\n", owner, name, visibility, owner, name, gitHostForAPI(effectiveAPI(config)), owner, name); err != nil {
+		if _, err := fmt.Fprintf(stdout, "Created %s/%s (%s)\n  web     https://toasty.sh/%s/%s\n  butter  %s/%s/%s\n", owner, name, visibility, owner, name, butterOriginForAPI(effectiveAPI(config)), owner, name); err != nil {
 			return err
 		}
 	}
 	if string(record["created"]) == "false" {
-		_, err = fmt.Fprintln(stderr, "toasty: repository registered, but Git storage initialization was not confirmed; check the repository before pushing")
+		_, err = fmt.Fprintln(stderr, "toasty: repository registered, but its storage was not confirmed; check the repository before pushing")
 	}
 	return err
 }
