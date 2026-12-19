@@ -145,7 +145,7 @@ func setWorkflowSecret(ctx context.Context, command secretSetCommand, stdin io.R
 	if err != nil {
 		return err
 	}
-	credential, err := agentHumanCredential(config)
+	credential, err := humanCredential(config)
 	if err != nil {
 		return err
 	}

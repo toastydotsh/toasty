@@ -203,7 +203,7 @@ toasty logout
 Remove-Item Env:TOASTY_CONFIG_DIR
 ```
 
-Package removal preserves configuration. Run `toasty logout` before uninstalling to revoke the human session. `TOASTY_AGENT_ID` continues to select only an agent's repository-scoped grant, with credential failures stopping lookup instead of falling back to the human session.
+Package removal preserves configuration. Run `toasty logout` before uninstalling to revoke the human session.
 
 ## Build from source
 

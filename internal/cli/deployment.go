@@ -124,9 +124,6 @@ func runDeployment(args []string, stdin io.Reader, stdout io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if _, present := lookupEnv("AGENT_ID"); present {
-		return errors.New("deployment management requires an explicit human session, not agent mode")
-	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	return manageDeployment(ctx, command, stdin, stdout)
@@ -149,7 +146,7 @@ func manageDeployment(ctx context.Context, command deploymentCommand, stdin io.R
 	if err != nil {
 		return err
 	}
-	credential, err := agentHumanCredential(config)
+	credential, err := humanCredential(config)
 	if err != nil {
 		return err
 	}

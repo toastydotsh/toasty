@@ -184,7 +184,7 @@ func enrollMachine(ctx context.Context, command machineEnrollCommand, stdin io.R
 		if config.stringValue("session_token") == nil {
 			return errors.New("not signed in; run `toasty login`")
 		}
-		credential, err = agentHumanCredential(config)
+		credential, err = humanCredential(config)
 		if err != nil {
 			return err
 		}
@@ -201,7 +201,7 @@ func enrollMachine(ctx context.Context, command machineEnrollCommand, stdin io.R
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		_, err := decodeSessionResponse(response)
-		return redactAgentError(err, append(profileSecrets(config, ""), private...)...)
+		return redactSecrets(err, append(profileSecrets(config, ""), private...)...)
 	}
 	record, err := apiRecord(response, []string{"machineId", "scope", "credential"}, "invalid API response")
 	if err != nil {
@@ -213,7 +213,7 @@ func enrollMachine(ctx context.Context, command machineEnrollCommand, stdin io.R
 		}
 	}
 	machine := machineIdentity{ID: *record.stringValue("machineId"), Scope: *record.stringValue("scope"), API: api, Credential: *record.stringValue("credential")}
-	if !validAgentIdentity(agentIdentity{ID: machine.ID, Name: "machine"}) || machine.Scope != "owner" && machine.Scope != "public" || !strings.HasPrefix(machine.Credential, "co_runner_") || !cleanCredential(machine.Credential) {
+	if !validRecordID(machine.ID) || machine.Scope != "owner" && machine.Scope != "public" || !strings.HasPrefix(machine.Credential, "co_runner_") || !cleanCredential(machine.Credential) {
 		return errors.New("invalid enrollment response")
 	}
 	if err := storeMachineEnrollment(ctx, config, machine, !command.SetupKey); err != nil {

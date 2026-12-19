@@ -26,10 +26,6 @@ func fullConfig(api string) configuration {
 	set("session_token", "fixture-human-session")
 	set("upstream_name", "custom")
 	set("jj", true)
-	set("agents", []any{map[string]any{"id": "agent", "name": "fixture", "future": "retained"}})
-	set("pending_agent_submissions", []any{map[string]any{"agent_id": "agent", "owner": "owner", "repo": "repo", "operations": []string{"pull", "push"}, "ttl_seconds": 3600, "reason": "fixture", "request_capability": "fixture-capability", "idempotency_key": "fixture-key"}})
-	set("pending_agent_requests", []any{map[string]any{"id": "request", "agent_id": "agent", "owner": "owner", "repo": "repo", "poll_token": "fixture-poll", "operations": []string{"pull"}, "requested_expires_unix": 4000000000, "approval_expires_unix": 4000000000}})
-	set("agent_grants", []any{map[string]any{"agent_id": "agent", "owner": "owner", "repo": "repo", "grant_id": "grant", "lineage_token": "fixture-lineage", "operations": []string{"pull", "push"}, "expires_unix": 4000000000}})
 	set("machines", []any{map[string]any{"id": "machine", "scope": "owner", "api_url": "https://separate.example.invalid", "credential": "fixture-machine"}})
 	set("future", map[string]any{"retained": true})
 	return config
@@ -115,16 +111,17 @@ func TestConfigSchemaFailsClosed(t *testing.T) {
 	if _, err := parseConfig([]byte(`{"future":"\ud83d\ude00"}`)); err != nil {
 		t.Fatal("valid UTF-16 pair rejected", err)
 	}
-	for _, source := range []string{`null`, `{"session_token":3}`, `{"session_token":"first","session_token":"second"}`, `{"agents":null}`, `{"jj":null}`, `{"agents":[{"name":"x"}]}`, `{"machines":[null]}`, `{"pending_agent_requests":[{"id":"request"}]}`, `{"agent_grants":[{"expires_unix":-1}]}`, `{"api_url":false}`, `{} {}`, string([]byte{'{', '"', 'x', '"', ':', '"', 255, '"', '}'})} {
+	for _, source := range []string{`null`, `{"session_token":3}`, `{"session_token":"first","session_token":"second"}`, `{"jj":null}`, `{"machines":[null]}`, `{"api_url":false}`, `{} {}`, string([]byte{'{', '"', 'x', '"', ':', '"', 255, '"', '}'})} {
 		if _, err := parseConfig([]byte(source)); err == nil {
 			t.Fatal("invalid config accepted")
 		}
 	}
-	config, err := parseConfig([]byte(`{"agents":[{"id":"a","name":"n"}],"pending_agent_requests":[{"id":"r","agent_id":"a","owner":"o","repo":"r","poll_token":"poll","requested_expires_unix":18446744073709551615}]}`))
+	// Records from retired command groups are kept as they were written.
+	config, err := parseConfig([]byte(`{"agent_grants":[{"expires_unix":18446744073709551615}]}`))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if config.stringValue("session_token") != nil || string(config["jj"]) != "false" || !bytes.Contains(config["pending_agent_requests"], []byte(`"operations":[]`)) {
+	if config.stringValue("session_token") != nil || string(config["jj"]) != "false" || string(config["machines"]) != "[]" || !bytes.Contains(config["agent_grants"], []byte("18446744073709551615")) {
 		t.Fatal("schema defaults differ")
 	}
 }
@@ -147,7 +144,7 @@ func TestConfigAtomicMutationPreservesRecordsAndPermissions(t *testing.T) {
 	if config.stringValue("session_token") != nil {
 		t.Fatal("session not removed")
 	}
-	for _, name := range []string{"agents", "pending_agent_submissions", "pending_agent_requests", "agent_grants", "machines", "future"} {
+	for _, name := range []string{"machines", "future"} {
 		var got, want any
 		json.Unmarshal(config[name], &got)
 		json.Unmarshal(fullConfig("https://api.invalid")[name], &want)

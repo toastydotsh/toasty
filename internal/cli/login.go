@@ -80,12 +80,10 @@ func deviceLogin(ctx context.Context, stdout io.Writer, run loginRuntime) (resul
 		previousAPI = strings.TrimRight(*stored, "/")
 	}
 	if api != previousAPI {
-		for _, name := range []string{"agents", "pending_agent_submissions", "pending_agent_requests", "agent_grants", "machines"} {
-			var records []json.RawMessage
-			_ = json.Unmarshal(config[name], &records)
-			if len(records) > 0 {
-				return errors.New("profile contains credentials for another API; use a separate TOASTY_CONFIG_DIR")
-			}
+		var machines []json.RawMessage
+		_ = json.Unmarshal(config["machines"], &machines)
+		if len(machines) > 0 {
+			return errors.New("profile contains credentials for another API; use a separate TOASTY_CONFIG_DIR")
 		}
 	}
 	response, err := apiRequest(ctx, api, "POST", "/api/auth/device/code", nil, map[string]string{"client_id": "co-cli", "scope": "openid profile email"})

@@ -22,7 +22,7 @@ func runnerMachineCredential(machine machineIdentity) *apiCredential {
 }
 
 func finishRunnerJob(ctx context.Context, machine machineIdentity, job runnerAssignment, steps []runnerStepResult, success bool) error {
-	if !validAgentIdentity(agentIdentity{ID: job.ID, Name: "job"}) || !cleanCredential(job.Token) {
+	if !validRecordID(job.ID) || !cleanCredential(job.Token) {
 		return errors.New("invalid job assignment")
 	}
 	if privateJSON(job.ID, append([]string{machine.Credential, job.Token}, job.SecretValues...)) {
@@ -52,7 +52,7 @@ func finishRunnerJob(ctx context.Context, machine machineIdentity, job runnerAss
 		return nil
 	}
 	_, err = decodeSessionResponse(response)
-	return redactAgentError(err, append([]string{machine.Credential, job.Token}, job.SecretValues...)...)
+	return redactSecrets(err, append([]string{machine.Credential, job.Token}, job.SecretValues...)...)
 }
 
 func uploadRunnerArtifact(ctx context.Context, machine machineIdentity, job runnerAssignment, data []byte) error {
@@ -218,7 +218,7 @@ func executeRunnerJob(ctx context.Context, machine machineIdentity, job runnerAs
 			name = job.Steps[0].Name
 		}
 		private := append([]string{machine.Credential, job.Token}, job.SecretValues...)
-		return []runnerStepResult{{Name: name, ExitCode: 1, Output: redactAgentError(err, private...).Error()}}, false, nil
+		return []runnerStepResult{{Name: name, ExitCode: 1, Output: redactSecrets(err, private...).Error()}}, false, nil
 	}
 	success := jobCtx.Err() == nil && !artifactFailed && len(steps) == len(job.Steps)
 	for _, step := range steps {

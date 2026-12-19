@@ -109,7 +109,7 @@ func viewRepository(ctx context.Context, spec string, stdout io.Writer) error {
 	}
 	var credential *apiCredential
 	if config.stringValue("session_token") != nil {
-		credential, err = agentHumanCredential(config)
+		credential, err = humanCredential(config)
 		if err != nil {
 			return err
 		}
@@ -121,7 +121,7 @@ func viewRepository(ctx context.Context, spec string, stdout io.Writer) error {
 	body, err := decodeSessionResponse(response)
 	secrets := profileSecrets(config, "")
 	if err != nil {
-		return redactAgentError(err, secrets...)
+		return redactSecrets(err, secrets...)
 	}
 	if privateJSON(body, secrets) {
 		return errors.New("repository response contains private credential material")
@@ -142,7 +142,7 @@ func createRepository(ctx context.Context, command createRepositoryCommand, stdo
 	if err != nil {
 		return err
 	}
-	credential, err := agentHumanCredential(config)
+	credential, err := humanCredential(config)
 	if err != nil {
 		return err
 	}
@@ -153,7 +153,7 @@ func createRepository(ctx context.Context, command createRepositoryCommand, stdo
 	secrets := profileSecrets(config, "")
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		_, err := decodeSessionResponse(response)
-		return redactAgentError(err, secrets...)
+		return redactSecrets(err, secrets...)
 	}
 	record, err := apiRecord(response, []string{"owner", "name", "visibility", "created"}, "invalid API response")
 	if err != nil {

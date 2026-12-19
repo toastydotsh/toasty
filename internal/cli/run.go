@@ -14,12 +14,6 @@ const cliHelp = `toasty: the toasty.sh command line (also installed as tsy)
   whoami                   show the signed-in account
   repo view <owner/repo>   show repository metadata
   repo create [options] <[owner/]name>  create a repository
-  agent register <name>    register a local agent identity
-  agent list               list local agent identities
-  agent attest <repo> <oid>...  attest commits using TOASTY_AGENT_ID and a push grant
-  access request [options] <repo>  request human-approved agent access
-  access wait [request]    resume waiting for human approval
-  access view <owner/repo> view a repo with an approved agent grant
   machine enroll [options] enroll with a setup key or owner session
   machine run <id>        send heartbeats in the foreground
   machine heartbeat <id>  send one heartbeat
@@ -32,12 +26,6 @@ const cliHelp = `toasty: the toasty.sh command line (also installed as tsy)
 Repository creation options:
       --public / --private        set visibility (default: private)
       --json                      print the API response as JSON
-
-Access request options:
-      --agent <id-or-name>        use or register this agent
-      --push                      request pull and push (default: pull)
-      --ttl <seconds>             grant lifetime, 300-2592000 (30 days; default: 3600)
-      --reason <text>             explain the task to the approver
 `
 
 func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
@@ -56,28 +44,6 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return secretCommand(args[1:], stdin, stdout)
 	case "repo":
 		return repositoryCommand(args[1:], stdout, stderr)
-	case "access":
-		if len(args) >= 2 && args[1] == "request" {
-			return requestAgentAccess(args[2:], stdin, stdout, stderr)
-		}
-		if len(args) >= 2 && args[1] == "wait" && len(args) <= 3 {
-			return waitAgentAccess(args[2:], stdout, stderr)
-		}
-		if len(args) == 3 && args[1] == "view" {
-			return agentRepositoryView(args[2], stdout)
-		}
-		return fmt.Errorf("usage: toasty access request|wait|view")
-	case "agent":
-		if len(args) == 3 && args[1] == "register" {
-			return registerAgent(args[2], stdout)
-		}
-		if len(args) == 2 && args[1] == "list" {
-			return listAgents(stdout)
-		}
-		if len(args) >= 2 && args[1] == "attest" {
-			return attestAgentCommits(args[2:], stdout)
-		}
-		return fmt.Errorf("usage: toasty agent register <name> | toasty agent list | toasty agent attest <owner/repo> <commit-oid>...")
 	case "login":
 		return login(stdin, stdout, stderr)
 	case "version", "--version", "-V":

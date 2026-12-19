@@ -2,7 +2,7 @@
 
 `toasty` is the human command-line client for [toasty.sh](https://toasty.sh). Installers also add `tsy`, a short alias.
 
-The CLI supports browser-based device login, account inspection, human-approved agent access, repository creation and metadata, and production diagnostics.
+The CLI supports browser-based device login, account inspection, repository creation and metadata, and production diagnostics.
 
 ## Go migration
 
@@ -13,8 +13,7 @@ Workflow checking does not load credentials. Account commands use the existing
 profile and human session. There is no Rust fallback. Nix and
 `scripts/build.sh`, CI and release workflows build Go.
 
-Go profile updates retain unknown fields and existing agent, machine and pending
-request records. Writes use a private temporary file and the shared config lock
+Go profile updates retain unknown fields and existing machine records. Writes use a private temporary file and the shared config lock
 before atomic replacement. Logout preserves a newer session saved while its
 revocation request was running. Redirects cannot restore stripped credentials.
 Windows config handling retains protected user-only DACLs, ownership checks and
@@ -26,25 +25,8 @@ waits without replacing credentials. Successful login binds the session to the
 selected API and preserves unrelated profile records. If another process changes
 the session or API binding during approval, login refuses to overwrite it.
 Use a separate `TOASTY_CONFIG_DIR` to log in to another API when the profile already
-contains agent, pending-request, grant or machine records.
+contains machine records.
 Verification URLs must use HTTP(S) without embedded credentials.
-
-`access view` uses a live pull grant and honors `TOASTY_AGENT_ID` when set. It omits
-the token-bearing self URL and refuses documents containing private credentials.
-`agent attest` requires an explicit agent and a live push grant. It validates the
-whole OID batch before sending requests, then stops at the first failure without
-replaying writes. `agent register` uses the API-bound human session and merges
-the returned identity into the latest private profile without overwriting
-concurrent changes. `agent list` reads local identities without contacting the
-API. `access wait` resumes saved requests using only their poll credential,
-honors retry delays and atomically stores approved grants. Cancelled waits retain
-their pending request; expired, denied and approved requests are removed. Late
-approvals and concurrent replacement of requests or grants cannot publish stale
-credentials. `access request` resolves an explicit or unique local agent, reuses
-matching pending submissions and saves a capability and idempotency key before
-sending a request. After an uncertain response, rerunning the same command uses
-the original key and payload. Browser handoff and approval waiting use the same
-private pending-request storage as `access wait`.
 
 `repo view` supports anonymous reads or the API-bound human session. `repo create`
 preserves explicit visibility, namespace selection, JSON output and unconfirmed
@@ -96,12 +78,6 @@ toasty login
 toasty whoami
 toasty repo view OWNER/REPO
 toasty repo create [--public | --private] [--json] [OWNER/]NAME
-toasty agent register NAME
-toasty agent list
-TOASTY_AGENT_ID=AGENT_ID toasty agent attest OWNER/REPO FULL_COMMIT_OID
-toasty access request --agent NAME OWNER/REPO
-toasty access wait [REQUEST_ID]
-toasty access view OWNER/REPO
 toasty machine enroll --setup-key
 toasty machine enroll --owner OWNER --label LABEL
 toasty machine list
@@ -176,7 +152,7 @@ Symlinks/hardlinks are not cached, and cache data must never contain credentials
 
 ### Workflow secrets
 
-`toasty secret set NAME --owner OWNER` creates or replaces a secret inherited by all of that owner's repositories. Use `--repo OWNER/REPO` for a repository-only value that overrides the inherited secret. Both commands require the actual personal owner or an organization owner, a human `toasty login` session, and fresh password or authenticator reauthentication. Passkey-only accounts must use the web settings page or enroll an authenticator. Agent grants do not authorize secret management.
+`toasty secret set NAME --owner OWNER` creates or replaces a secret inherited by all of that owner's repositories. Use `--repo OWNER/REPO` for a repository-only value that overrides the inherited secret. Both commands require the actual personal owner or an organization owner, a human `toasty login` session, and fresh password or authenticator reauthentication. Passkey-only accounts must use the web settings page or enroll an authenticator.
 
 The CLI prompts without echoing the value or credential. Piped input and `--value-file PATH` preserve the entire UTF-8 value, including newlines; an empty value is valid. Reauthentication uses a separate terminal prompt, never a line from the secret input. For noninteractive use, `--reauth-file PATH` reads the password or authenticator code from a separate private file, removing one final line ending. Keep both files private and never put secret values or passwords in command arguments.
 
@@ -187,7 +163,7 @@ toasty secret set SIGNING_KEY --owner my-org --value-file ./private-key.txt
 
 Names use uppercase letters, digits and underscores, start with a letter or underscore, and contain at most 100 characters. Values contain at most 16 KiB and no NUL bytes. Concurrent changes fail without retrying or overwriting the newer version. Successful output contains only the name, kind and version; values and credentials are not printed. Use the same `TOASTY_API_URL` and `TOASTY_CONFIG_DIR` as the corresponding login session when targeting staging.
 
-`toasty repo create NAME` creates an empty private repository in your personal namespace. Use `OWNER/NAME` for an explicit namespace you can write to, and `--public` to make the repository public. Creation is non-interactive and uses the existing `toasty login` machine session, so a coding agent can run it on your behalf with that session's permissions. Repository-scoped agent grants do not authorize repository creation.
+`toasty repo create NAME` creates an empty private repository in your personal namespace. Use `OWNER/NAME` for an explicit namespace you can write to, and `--public` to make the repository public. Creation is non-interactive and uses the existing `toasty login` machine session, so a coding agent can run it on your behalf with that session's permissions.
 
 ```sh
 toasty repo create my-project
@@ -198,26 +174,9 @@ toasty repo create my-org/my-project --public --json
 
 The output names the repository's butter URL. Clone it with `butter clone URL`, or add it to existing code with `butter remote add origin URL`.
 
-`toasty access request --agent NAME OWNER/REPO` registers the named agent when needed, creates a one-time request capability through the existing machine session, and opens the repository access request in a browser. The command waits while a human owner or maintainer reviews the exact repository, operations, reason, requested duration, and expiry. Approval requires a passkey, authenticator code, or verified-email code; opening the browser grants nothing. Add `--push` to request pull and push instead of pull only, `--ttl SECONDS` for a 5-minute to 30-day lifetime (300 through 2592000 seconds, default 3600), and `--reason TEXT` to explain the task.
+### Coding agents
 
-Grant expiry starts when the request is submitted, not approved. Pending approval expires at the earlier of the grant expiry and 24 hours after submission. One-time request capabilities remain valid for at most 24 hours; verification codes remain short-lived. Existing grants keep their expiry; request and approve a new grant for longer access.
-
-Pending requests are saved before the browser opens. If the command is interrupted, `toasty access wait [REQUEST_ID]` resumes polling, including retrieval of an already-approved month grant after the approval deadline. An approved lineage grant is stored in the same owner-only config and mints repository-scoped tokens on demand throughout its remaining lifetime. Each token lasts at most 15 minutes and never outlives the grant. Expired, revoked, or out-of-scope grants fail without human-credential fallback. `toasty access view OWNER/REPO` returns the agent JSON document without printing its token-bearing self URL.
-
-### Publish as an agent
-
-Use a registered agent's random ID for authenticated work on public or private repositories. Its public profile is `https://toasty.sh/<owner>:<agent-id>` and its avatar stays stable when its name changes.
-
-```sh
-toasty access request --agent AGENT_ID --push --ttl 2592000 OWNER/REPO
-# An eligible human approves with a passkey, authenticator, or email code.
-toasty access wait
-toasty agent attest OWNER/REPO FULL_COMMIT_OID [ANOTHER_FULL_COMMIT_OID]
-```
-
-`TOASTY_AGENT_ID` selects only that agent's live grant for the exact repository.
-
-Attest only full 40- or 64-character commit IDs the agent worked on, up to 100 per invocation. Pushing imported ancestors does not make them AI-assisted. Attestations require a live push grant even for public repositories; they record authenticated participation claims, not independently proven authorship or portable Git signatures. Retries are idempotent. If a batch partially succeeds, replay it; a 409 `contribution_index_pending` means to retry after indexing catches up. Attestation limits are 1000 new receipts per repository per hour and 50 agents per commit.
+A coding agent you run pushes with your credentials, like any command you run. toasty.sh has no agent tokens or access requests; agents that run on toasty.sh are hosted agents, set up on toasty.sh. `TOASTY_AGENT_ID` from older versions is ignored.
 
 ### Repositories
 

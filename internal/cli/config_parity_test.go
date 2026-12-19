@@ -17,9 +17,7 @@ func TestCompiledConfigDefaultsAndValidation(t *testing.T) {
 	sources := []string{
 		`{}`,
 		`[]`,
-		`{"agents":[["agent","Fixture"]]}`,
 		`{"upstream_name":"\ud83d\ude00"}`,
-		`{"agents":[{"id":"agent","name":"Fixture"}],"pending_agent_requests":[{"id":"request","agent_id":"agent","owner":"owner","repo":"repo","poll_token":"fixture","requested_expires_unix":18446744073709551615}],"agent_grants":[{"agent_id":"agent","owner":"owner","repo":"repo","grant_id":"grant","lineage_token":"fixture","expires_unix":18446744073709551615}]}`,
 	}
 	for _, source := range sources {
 		var wantResult observation
@@ -34,9 +32,6 @@ func TestCompiledConfigDefaultsAndValidation(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if strings.Contains(source, "18446744073709551615") && !bytes.Contains(data, []byte("18446744073709551615")) {
-				t.Fatal("uint64 credential expiry lost precision")
-			}
 			var config any
 			if err := json.Unmarshal(data, &config); err != nil {
 				t.Fatal(err)
@@ -48,7 +43,7 @@ func TestCompiledConfigDefaultsAndValidation(t *testing.T) {
 			}
 		}
 	}
-	invalid := []string{`null`, `{`, `{"jj":null}`, `{"session_token":3}`, `{"agents":null}`, `{"agents":[{}]}`, `{"pending_agent_submissions":[{}]}`, `{"pending_agent_requests":[{"id":"r","agent_id":"a","owner":"o","repo":"r","requested_expires_unix":1}]}`, `{"agent_grants":[{}]}`, `{"machines":[{}]}`, `{"session_token":"first","session_token":"second"}`, `{"upstream_name":"\ud800"}`, `{"agent_grants":[{"agent_id":"a","owner":"o","repo":"r","grant_id":"g","lineage_token":"fixture","expires_unix":18446744073709551616}]}`}
+	invalid := []string{`null`, `{`, `{"jj":null}`, `{"session_token":3}`, `{"machines":[{}]}`, `{"session_token":"first","session_token":"second"}`, `{"upstream_name":"\ud800"}`}
 	for index, source := range invalid {
 		for _, binary := range []string{rust, goBinary} {
 			writeFixture(t, path, source, 0600)

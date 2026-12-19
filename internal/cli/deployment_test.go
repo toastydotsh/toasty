@@ -18,7 +18,7 @@ import (
 func TestCompiledDeploymentRustParity(t *testing.T) {
 	rust, goBinary := comparisonBinaries(t)
 	id := "12345678-abcd-ABCD-1234-123456789abc"
-	for _, scenario := range []string{"list", "list-redacted", "configure", "set-secret", "environment-secret", "approve", "rollback", "totp", "passkey", "no-environment", "bad-receipt", "bad-approval", "list-error", "config-error", "challenge-error", "apply-error", "private-error", "no-session", "agent", "empty-agent", "bad-policy", "large-policy", "bad-environment", "bad-id", "duplicate", "help", "unknown"} {
+	for _, scenario := range []string{"list", "list-redacted", "configure", "set-secret", "environment-secret", "approve", "rollback", "totp", "passkey", "no-environment", "bad-receipt", "bad-approval", "list-error", "config-error", "challenge-error", "apply-error", "private-error", "no-session", "bad-policy", "large-policy", "bad-environment", "bad-id", "duplicate", "help", "unknown"} {
 		t.Run(scenario, func(t *testing.T) {
 			root := t.TempDir()
 			profile := filepath.Join(root, "profile", "config.json")
@@ -95,10 +95,6 @@ func TestCompiledDeploymentRustParity(t *testing.T) {
 				args = []string{"deployment", "rollback", "owner/repo", id, "--reauth-file", proofPath}
 			case "no-session":
 				config["session_token"] = json.RawMessage(`null`)
-			case "agent":
-				extraEnv = append(extraEnv, "TOASTY_AGENT_ID=agent")
-			case "empty-agent":
-				extraEnv = append(extraEnv, "TOASTY_AGENT_ID=")
 			case "bad-policy":
 				policy = "{broken"
 			case "large-policy":
@@ -151,7 +147,7 @@ func TestCompiledDeploymentRustParity(t *testing.T) {
 }
 
 func TestDeploymentRedirectsAndPrivateLists(t *testing.T) {
-	for _, scenario := range []string{"redirect", "private-lineage", "cross-api"} {
+	for _, scenario := range []string{"redirect", "private-machine", "cross-api"} {
 		t.Run(scenario, func(t *testing.T) {
 			path := isolatedConfig(t)
 			var calls atomic.Int64
@@ -161,7 +157,7 @@ func TestDeploymentRedirectsAndPrivateLists(t *testing.T) {
 					w.Header().Set("Location", "/followed")
 					w.WriteHeader(307)
 				} else {
-					io.WriteString(w, `{"unexpected":"fixture-lineage"}`)
+					io.WriteString(w, `{"unexpected":"fixture-machine"}`)
 				}
 			}))
 			defer server.Close()
@@ -173,7 +169,7 @@ func TestDeploymentRedirectsAndPrivateLists(t *testing.T) {
 			t.Setenv("TOASTY_API_URL", server.URL)
 			var stdout strings.Builder
 			err := manageDeployment(context.Background(), deploymentCommand{Action: "list", Owner: "owner", Repo: "repo"}, strings.NewReader(""), &stdout)
-			if err == nil || stdout.Len() != 0 || strings.Contains(err.Error(), "fixture-lineage") || calls.Load() > 1 {
+			if err == nil || stdout.Len() != 0 || strings.Contains(err.Error(), "fixture-machine") || calls.Load() > 1 {
 				t.Fatal("unsafe deployment reply accepted", err)
 			}
 			if scenario == "cross-api" && calls.Load() != 0 {

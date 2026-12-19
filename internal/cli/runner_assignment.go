@@ -195,7 +195,7 @@ func validRunnerAssignment(job runnerAssignment, apiOrigin string) bool {
 	if len(job.CommitOID) < 40 || len(job.CommitOID) > 64 || job.VCPUs == 0 || job.RAMMiB == 0 || !cleanCredential(job.Token) || len(job.Steps) > 20 || !validRunnerSecrets(job) {
 		return false
 	}
-	if !validAgentIdentity(agentIdentity{ID: job.ID, Name: "job"}) {
+	if !validRecordID(job.ID) {
 		return false
 	}
 	if job.Butter != nil && !validRunnerButter(*job.Butter, apiOrigin) {

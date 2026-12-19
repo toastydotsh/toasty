@@ -38,7 +38,7 @@ func doctor(stdout io.Writer) error {
 	status := "absent (run `toasty login`)"
 	if config.stringValue("session_token") != nil {
 		status = "invalid (run `toasty login`)"
-		if credential, err := agentHumanCredential(config); err == nil {
+		if credential, err := humanCredential(config); err == nil {
 			if session, err := requestAPI(ctx, api, "GET", "/api/auth/get-session", credential, nil); err == nil {
 				session.Body.Close()
 				if session.StatusCode >= 200 && session.StatusCode < 300 {

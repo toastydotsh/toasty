@@ -138,7 +138,7 @@ func TestRepositoryCreationUncertainOutcomeIsNotRetried(t *testing.T) {
 func TestRepositoryPrivateAndInvalidResponsesFailClosed(t *testing.T) {
 	for _, reply := range []string{
 		`{"owner":"owner","name":"fixture-human-session","visibility":"private","created":true}`,
-		`{"owner":"owner","name":"repo","visibility":"private","created":true,"extra":"fixture-lineage"}`,
+		`{"owner":"owner","name":"repo","visibility":"private","created":true,"extra":"fixture-machine"}`,
 		`{"owner":"owner","name":"repo","visibility":"private","created":"true"}`,
 		`{"owner":"owner","name":"repo","visibility":"private"}`,
 	} {
@@ -155,7 +155,7 @@ func TestRepositoryPrivateAndInvalidResponsesFailClosed(t *testing.T) {
 			t.Setenv("TOASTY_API_URL", server.URL)
 			var stdout, stderr bytes.Buffer
 			err := createRepository(context.Background(), createRepositoryCommand{Name: "repo", Visibility: "private", JSON: true}, &stdout, &stderr)
-			if err == nil || stdout.Len() != 0 || strings.Contains(err.Error(), "fixture-human-session") || strings.Contains(err.Error(), "fixture-lineage") {
+			if err == nil || stdout.Len() != 0 || strings.Contains(err.Error(), "fixture-human-session") || strings.Contains(err.Error(), "fixture-machine") {
 				t.Fatal("unsafe repository response rendered", err)
 			}
 			config["api_url"] = json.RawMessage(`"https://other.invalid"`)

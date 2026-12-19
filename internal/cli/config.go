@@ -15,7 +15,7 @@ import (
 	"unicode/utf8"
 )
 
-// Retain unrecognized fields, including fields in grants and enrollments, so a
+// Retain unrecognized fields, including fields in enrollments, so a
 // partial migration cannot erase data written by a newer command group.
 type configuration map[string]json.RawMessage
 
@@ -40,7 +40,7 @@ func configPath() (string, error) {
 }
 
 // withLegacyConfig keeps using a configuration directory from before the rename, named
-// co, until a toasty one exists, so existing sign-ins and grants keep working.
+// co, until a toasty one exists, so existing sign-ins keep working.
 func withLegacyConfig(path string) string {
 	if _, err := os.Stat(filepath.Dir(path)); err == nil {
 		return path
@@ -93,7 +93,7 @@ func parseConfig(data []byte) (configuration, error) {
 	if _, err := decoder.Token(); err != io.EOF {
 		return nil, errors.New("trailing JSON")
 	}
-	config, err := configObject(data, []string{"api_url", "session_token", "upstream_name", "jj", "agents", "pending_agent_submissions", "pending_agent_requests", "agent_grants", "machines"})
+	config, err := configObject(data, []string{"api_url", "session_token", "upstream_name", "jj", "machines"})
 	if err != nil {
 		return nil, err
 	}
@@ -106,23 +106,13 @@ func parseConfig(data []byte) (configuration, error) {
 		return nil, err
 	}
 	schemas := []struct {
-		name       string
-		required   map[string]string
-		optional   map[string]string
-		defaultOps bool
+		name     string
+		required map[string]string
 	}{
-		{"agents", map[string]string{"id": "string", "name": "string"}, nil, false},
-		{"pending_agent_submissions", map[string]string{"agent_id": "string", "owner": "string", "repo": "string", "operations": "strings", "ttl_seconds": "uint", "request_capability": "string", "idempotency_key": "string"}, map[string]string{"reason": "string"}, false},
-		{"pending_agent_requests", map[string]string{"id": "string", "agent_id": "string", "owner": "string", "repo": "string", "poll_token": "string", "requested_expires_unix": "uint"}, map[string]string{"approval_expires_unix": "uint"}, true},
-		{"agent_grants", map[string]string{"agent_id": "string", "owner": "string", "repo": "string", "grant_id": "string", "lineage_token": "string", "expires_unix": "uint"}, nil, true},
-		{"machines", map[string]string{"id": "string", "scope": "string", "api_url": "string", "credential": "string"}, nil, false},
+		{"machines", map[string]string{"id": "string", "scope": "string", "api_url": "string", "credential": "string"}},
 	}
 	orders := map[string][]string{
-		"agents":                    {"id", "name"},
-		"pending_agent_submissions": {"agent_id", "owner", "repo", "operations", "ttl_seconds", "reason", "request_capability", "idempotency_key"},
-		"pending_agent_requests":    {"id", "agent_id", "owner", "repo", "poll_token", "operations", "requested_expires_unix", "approval_expires_unix"},
-		"agent_grants":              {"agent_id", "owner", "repo", "grant_id", "lineage_token", "operations", "expires_unix"},
-		"machines":                  {"id", "scope", "api_url", "credential"},
+		"machines": {"id", "scope", "api_url", "credential"},
 	}
 	for _, schema := range schemas {
 		if _, exists := config[schema.name]; !exists {
@@ -140,16 +130,6 @@ func parseConfig(data []byte) (configuration, error) {
 			}
 			for name, kind := range schema.required {
 				if err := configField(record, name, kind, "", false); err != nil {
-					return nil, err
-				}
-			}
-			for name, kind := range schema.optional {
-				if err := configField(record, name, kind, "null", true); err != nil {
-					return nil, err
-				}
-			}
-			if schema.defaultOps {
-				if err := configField(record, "operations", "strings", "[]", false); err != nil {
 					return nil, err
 				}
 			}

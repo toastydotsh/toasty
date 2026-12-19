@@ -142,7 +142,7 @@ func (runner *runnerEngine) poll(machine machineIdentity) error {
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		_, err := decodeSessionResponse(response)
-		return redactAgentError(err, machine.Credential)
+		return redactSecrets(err, machine.Credential)
 	}
 	record, err := apiRecord(response, []string{"job"}, "invalid API response")
 	if err != nil {
@@ -200,7 +200,7 @@ func (runner *runnerEngine) poll(machine machineIdentity) error {
 }
 
 func prepareConnectedRunner(ctx context.Context, id string, stderr io.Writer) (*os.File, error) {
-	if !validAgentIdentity(agentIdentity{ID: id, Name: "machine"}) {
+	if !validRecordID(id) {
 		return nil, errors.New("invalid machine ID")
 	}
 	path, err := configPath()

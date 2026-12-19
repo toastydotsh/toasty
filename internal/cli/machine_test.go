@@ -136,7 +136,7 @@ func TestMachineEnrollmentMergeAndStaleProtection(t *testing.T) {
 		t.Fatal(err)
 	}
 	stored, _ := loadConfig()
-	if !strings.Contains(string(stored["future"]), "concurrent") || !strings.Contains(string(stored["agents"]), "retained") {
+	if !strings.Contains(string(stored["future"]), "concurrent") || !strings.Contains(string(stored["upstream_name"]), "custom") {
 		t.Fatal("enrollment replaced concurrent records")
 	}
 	before, _ := os.ReadFile(path)
