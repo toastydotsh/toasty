@@ -148,7 +148,7 @@ Get-Command toasty -All
 toasty version
 ```
 
-The ZIP also contains licenses, this installation guide and `toasty-release.json`, which records the version, target, full source commit and binary SHA-256. For upgrades, stop running `toasty` processes and repeat the verified download/extraction/copy steps. The stable installation path keeps linked Git helpers usable. Uninstall with `Remove-Item "$InstallDir\toasty.exe"` and remove the directory's user `PATH` entry in Windows Environment Variables settings.
+The ZIP also contains licenses, this installation guide and `toasty-release.json`, which records the version, target, full source commit and binary SHA-256. For upgrades, stop running `toasty` processes and repeat the verified download/extraction/copy steps. Uninstall with `Remove-Item "$InstallDir\toasty.exe"` and remove the directory's user `PATH` entry in Windows Environment Variables settings.
 
 ### Scoop release manifest
 
@@ -271,7 +271,7 @@ The Windows job builds on `windows-2025` with Go and cgo disabled. `scripts/wind
 | `toasty-cli.X.Y.Z.nupkg`            | Chocolatey package built by `choco pack`                                            |
 | `windows-packages.json`             | Full source OID, target, version, binary/ZIP hashes, package URL and fixture flag   |
 
-The native jobs define standard-user credential/runtime tests and genuine manager install/upgrade/uninstall checks, including installed binary hashes, `PATH`, Git helpers after upgrades and no agent-to-human credential fallback. The upgrade baseline is fixture package version `0.0.1` around the same current binary, not a prior public Windows release. CI retains fixture metadata and logs as evidence; release downloads contain only production artifacts, and production `windows-packages.json` must report `fixture: false`.
+The native jobs define standard-user credential/runtime tests and genuine manager install/upgrade/uninstall checks, including installed binary hashes, `PATH` and the signed-in configuration after upgrades. The upgrade baseline is fixture package version `0.0.1` around the same current binary, not a prior public Windows release. CI retains fixture metadata and logs as evidence; release downloads contain only production artifacts, and production `windows-packages.json` must report `fixture: false`.
 
 To regenerate metadata from a published release's verified Windows ZIP and checksum, run this template at its corresponding source revision:
 

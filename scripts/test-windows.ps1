@@ -43,7 +43,7 @@ try {
     # This config is runner-owned, not test-user-owned; even an explicit DACL
     # granting read/write does not authorize toasty to take over another identity.
     & icacls $probe /grant "${user}:(OI)(CI)F" | Out-Null
-    $negative = "`$env:TOASTY_CONFIG_DIR = '$probe'; & '$binary' agent list; if (`$LASTEXITCODE -eq 0) { exit 1 }; exit 0"
+    $negative = "`$env:TOASTY_CONFIG_DIR = '$probe'; & '$binary' machine list; if (`$LASTEXITCODE -eq 0) { exit 1 }; exit 0"
     $negative | Set-Content "$root\negative.ps1"
     $process = Start-Process powershell.exe -Credential $credential -LoadUserProfile -ArgumentList '-NoProfile', '-File', "$root\negative.ps1" -RedirectStandardOutput "$root\negative.stdout.log" -RedirectStandardError "$root\negative.stderr.log" -Wait -PassThru
     Get-Content "$root\negative.stderr.log"

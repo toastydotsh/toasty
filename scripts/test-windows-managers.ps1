@@ -67,7 +67,7 @@ try {
     $env:PATH = "$env:SCOOP\shims;$env:PATH"
     $bucket = "$Root\bucket"
     New-Item -ItemType Directory "$bucket\bucket" | Out-Null
-    # Keep fixture bytes stable when the credential probe isolates Git config.
+    # Keep fixture bytes stable across Git line-ending conversion.
     '* -text' | Set-Content "$bucket\.gitattributes" -Encoding ascii
     Copy-Item "$Root\old\toasty-cli.json" "$bucket\bucket\toasty-cli.json"
     Checked git @('init', '--quiet', $bucket)
@@ -81,7 +81,7 @@ try {
     $oldInstall = "$env:SCOOP\apps\toasty-cli\0.0.1"
     if (!(Test-Path "$oldInstall\toasty.exe")) { throw 'Scoop fixture baseline install is missing' }
     if ((& toasty version).Trim() -ne "toasty $Version") { throw 'Scoop install version mismatch' }
-    New-LinkProbe "$Root\scoop-link"
+    New-ConfigProbe "$Root\scoop-config"
     Copy-Item "$Root\new\toasty-cli.json" "$bucket\bucket\toasty-cli.json" -Force
     $next = Get-Content "$bucket\bucket\toasty-cli.json" -Raw | ConvertFrom-Json
     if ($next.version -ne $Version) { throw 'Scoop fixture source was not updated' }
@@ -98,11 +98,11 @@ try {
     Assert-ScoopPackageVersion $Version
     Checked scoop @('cleanup', 'toasty-cli')
     if (Test-Path $oldInstall) { throw 'Scoop cleanup left the fixture baseline installed' }
-    Write-Output 'Scoop fixture baseline removed; checking upgraded binary and Git helper.'
+    Write-Output 'Scoop fixture baseline removed; checking upgraded binary and configuration.'
     $metadata = Get-Content "$Root\new\windows-packages.json" -Raw | ConvertFrom-Json
     if ((& toasty version).Trim() -ne "toasty $Version") { throw 'Scoop upgrade version mismatch' }
     if ((Get-FileHash "$env:SCOOP\apps\toasty-cli\current\toasty.exe").Hash.ToLowerInvariant() -ne $metadata.binarySha256) { throw 'Scoop binary source mismatch' }
-    Test-LinkProbe "$Root\scoop-link"
+    Test-ConfigProbe "$Root\scoop-config"
     Checked toasty @('help')
     Checked scoop @('uninstall', 'toasty-cli')
     if (Get-Command toasty -ErrorAction SilentlyContinue) { throw 'Scoop left toasty on PATH after uninstall' }
@@ -142,12 +142,12 @@ try {
     $wingetBinary = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Toasty.Toasty*" -Recurse -Filter toasty.exe | Select-Object -First 1 -ExpandProperty FullName
     if (!$wingetBinary) { throw 'WinGet did not install toasty.exe' }
     Verify-Co $wingetBinary
-    New-LinkProbe "$root\winget-link"
+    New-ConfigProbe "$root\winget-config"
     Checked winget @('upgrade', '--manifest', "$root\new\winget", '--scope', 'user', '--silent', '--disable-interactivity', '--accept-package-agreements', '--accept-source-agreements')
     Refresh-Path
     $wingetBinary = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\Toasty.Toasty*" -Recurse -Filter toasty.exe | Select-Object -First 1 -ExpandProperty FullName
     Verify-Co $wingetBinary
-    Test-LinkProbe "$root\winget-link"
+    Test-ConfigProbe "$root\winget-config"
     # Local portable installs are matched by manifest/product code, not catalog ID.
     Checked winget @('uninstall', '--manifest', "$root\new\winget", '--scope', 'user', '--silent', '--disable-interactivity')
     Refresh-Path
@@ -162,17 +162,17 @@ try {
     Checked choco @('install', 'toasty-cli', '--version', '0.0.1', '--source', $feed, '--yes', '--no-progress')
     Refresh-Path
     Verify-Co "$env:ChocolateyInstall\lib\toasty-cli\tools\toasty.exe"
-    New-LinkProbe "$root\chocolatey-link"
+    New-ConfigProbe "$root\chocolatey-config"
     Checked choco @('upgrade', 'toasty-cli', '--source', $feed, '--yes', '--no-progress')
     Refresh-Path
     Verify-Co "$env:ChocolateyInstall\lib\toasty-cli\tools\toasty.exe"
-    Test-LinkProbe "$root\chocolatey-link"
+    Test-ConfigProbe "$root\chocolatey-config"
     Checked choco @('uninstall', 'toasty-cli', '--yes', '--no-progress')
     if (Get-Command toasty -ErrorAction SilentlyContinue) { throw 'Chocolatey left toasty on PATH after uninstall' }
     Write-Output 'Native package install, fixture upgrade, uninstall and source-hash checks passed.'
 } finally {
     $env:PATH = $originalPath
-    foreach ($name in @('TOASTY_CONFIG_DIR', 'TOASTY_API_URL', 'TOASTY_AGENT_ID', 'GIT_CONFIG_GLOBAL', 'GIT_CONFIG_NOSYSTEM', 'GIT_TERMINAL_PROMPT')) {
+    foreach ($name in @('TOASTY_CONFIG_DIR', 'TOASTY_API_URL')) {
         Remove-Item "Env:$name" -ErrorAction SilentlyContinue
     }
     if ($server -and !$server.HasExited) { Stop-Process -Id $server.Id }
