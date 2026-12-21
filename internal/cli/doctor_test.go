@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -29,6 +30,9 @@ func TestDoctorChecksButter(t *testing.T) {
 				t.Fatal(err)
 			}
 			if scenario != "missing-butter" {
+				if runtime.GOOS == "windows" {
+					t.Skip("Unix executable fixtures")
+				}
 				code := "0"
 				if scenario == "butter-error" {
 					code = "7"
