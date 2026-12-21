@@ -79,13 +79,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: brew tap toastydotsh/toasty "$GITHUB_WORKSPACE"
-      # The tap formula tracks the latest published release, which still ships co until the
-      # first toasty release adds Formula/toasty.rb.
-      - run: brew install toastydotsh/toasty/co
-      - run: brew test toastydotsh/toasty/co
-      - run: brew reinstall toastydotsh/toasty/co
-      - run: co version
-      - run: brew uninstall toastydotsh/toasty/co
+      - run: brew install toastydotsh/toasty/toasty
+      - run: brew test toastydotsh/toasty/toasty
+      - run: brew reinstall toastydotsh/toasty/toasty
+      - run: toasty version
+      - run: brew uninstall toastydotsh/toasty/toasty
 
   packages:
     runs-on: blacksmith-8vcpu-ubuntu-2404

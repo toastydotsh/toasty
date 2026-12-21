@@ -44,7 +44,7 @@ brew upgrade toastydotsh/toasty/toasty
 toasty version
 ```
 
-Uninstall with `brew uninstall toastydotsh/toasty/toasty`; optionally remove the tap with `brew untap toastydotsh/toasty`. If a new release's formula update is still pending, use its `co.rb` release asset to update your local tap's `Formula/co.rb`, or use the general installer in a separate directory.
+Uninstall with `brew uninstall toastydotsh/toasty/toasty`; optionally remove the tap with `brew untap toastydotsh/toasty`. If a new release's formula update is still pending, use its `toasty.rb` release asset to update your local tap's `Formula/toasty.rb`, or use the general installer in a separate directory.
 
 ## Distribution packages
 
