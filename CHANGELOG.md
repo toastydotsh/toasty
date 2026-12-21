@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows semantic versionin
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-21
+
 ### Changed
 
 - The CLI is now `toasty`, for toasty.sh, and every installer also adds `tsy` as a short alias.
@@ -108,7 +110,9 @@ All notable changes are documented here. This project follows semantic versionin
 - Validate repository access in `clone` while smart HTTP remains unavailable.
 - Add Linux and macOS release packaging, Nix support, and the global installer.
 
-[Unreleased]: https://github.com/toastydotsh/toasty/compare/v0.12.0...HEAD
+[Unreleased]: https://github.com/toastydotsh/toasty/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/toastydotsh/toasty/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/toastydotsh/toasty/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/toastydotsh/toasty/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/toastydotsh/toasty/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/toastydotsh/toasty/compare/v0.9.0...v0.10.0
