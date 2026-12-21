@@ -55,7 +55,7 @@ func doctor(stdout io.Writer) error {
 	}
 	butter, err := repositoryProcess("butter", []string{"--version"})
 	if err != nil {
-		_, err = fmt.Fprintln(stdout, "butter    not installed (needed for clone and link)")
+		_, err = fmt.Fprintln(stdout, "butter    not installed (toasty.sh repositories use butter)")
 		return err
 	}
 	if err := butter.Run(); err != nil {

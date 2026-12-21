@@ -192,7 +192,7 @@ For an upgrade, download the next release's verified `.nupkg` into that director
 
 ### Configuration and first use on Windows
 
-Open a new terminal after manager installation, then run `Get-Command toasty -All`, `toasty version`, `toasty doctor`, `toasty login` and `toasty whoami`. Git operations require Git for Windows; `toasty link OWNER/REPO` records a path-scoped helper command rather than a credential. After changing installation methods or moving the executable, rerun `toasty link` in affected repositories.
+Open a new terminal after manager installation, then run `Get-Command toasty -All`, `toasty version`, `toasty doctor`, `toasty login` and `toasty whoami`. Install butter to clone and push toasty.sh repositories.
 
 Configuration defaults to `%APPDATA%\toasty\config.json`. A nonempty `TOASTY_CONFIG_DIR` takes precedence over `XDG_CONFIG_HOME`, which takes precedence over that Windows default. The config directory, files and lock have protected current-user-only ACLs; the CLI rejects another identity's ownership and reparse points. To isolate a test session:
 

@@ -18,7 +18,7 @@ func TestDoctorChecksButter(t *testing.T) {
 	defer server.Close()
 	for scenario, want := range map[string]string{
 		"healthy":        "butter    ok",
-		"missing-butter": "butter    not installed (needed for clone and link)",
+		"missing-butter": "butter    not installed (toasty.sh repositories use butter)",
 		"butter-error":   "butter health check failed",
 	} {
 		t.Run(scenario, func(t *testing.T) {

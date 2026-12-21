@@ -2,7 +2,7 @@
 
 `toasty` is the human command-line client for [toasty.sh](https://toasty.sh). Installers also add `tsy`, a short alias.
 
-The CLI supports browser-based device login, account inspection, human-approved agent access, repository creation and metadata, cloning and linking repositories with butter, and production diagnostics.
+The CLI supports browser-based device login, account inspection, human-approved agent access, repository creation and metadata, and production diagnostics.
 
 ## Go migration
 
@@ -49,7 +49,6 @@ private pending-request storage as `access wait`.
 `repo view` supports anonymous reads or the API-bound human session. `repo create`
 preserves explicit visibility, namespace selection, JSON output and unconfirmed
 storage warnings. An uncertain creation is never retried automatically.
-`clone` and `link` run butter and honor the configured remote name.
 
 `secret set` keeps values and reauthentication proofs out of arguments and output.
 It supports bounded UTF-8 files or stdin, hidden terminal input, password/TOTP
@@ -103,8 +102,6 @@ TOASTY_AGENT_ID=AGENT_ID toasty agent attest OWNER/REPO FULL_COMMIT_OID
 toasty access request --agent NAME OWNER/REPO
 toasty access wait [REQUEST_ID]
 toasty access view OWNER/REPO
-toasty clone [OPTIONS] OWNER/REPO [DIRECTORY]
-toasty link [OPTIONS] OWNER/REPO
 toasty machine enroll --setup-key
 toasty machine enroll --owner OWNER --label LABEL
 toasty machine list
@@ -199,7 +196,7 @@ toasty repo create my-org/my-project --public --json
 
 `--json` writes the repository API response to stdout, including its `id`, resolved `owner`, `name`, `visibility`, `defaultBranch`, timestamps, and `created` storage flag. Errors go to stderr with a nonzero exit status. A successful creation with `created: false` still exits successfully: the repository is registered, but Git storage initialization was not confirmed, and a message goes to stderr. If a request times out, check whether the repository exists before retrying.
 
-To connect existing local code after creation, run `toasty link OWNER/NAME`. To get a new checkout, run `toasty clone OWNER/NAME`.
+The output names the repository's butter URL. Clone it with `butter clone URL`, or add it to existing code with `butter remote add origin URL`.
 
 `toasty access request --agent NAME OWNER/REPO` registers the named agent when needed, creates a one-time request capability through the existing machine session, and opens the repository access request in a browser. The command waits while a human owner or maintainer reviews the exact repository, operations, reason, requested duration, and expiry. Approval requires a passkey, authenticator code, or verified-email code; opening the browser grants nothing. Add `--push` to request pull and push instead of pull only, `--ttl SECONDS` for a 5-minute to 30-day lifetime (300 through 2592000 seconds, default 3600), and `--reason TEXT` to explain the task.
 
@@ -222,21 +219,17 @@ toasty agent attest OWNER/REPO FULL_COMMIT_OID [ANOTHER_FULL_COMMIT_OID]
 
 Attest only full 40- or 64-character commit IDs the agent worked on, up to 100 per invocation. Pushing imported ancestors does not make them AI-assisted. Attestations require a live push grant even for public repositories; they record authenticated participation claims, not independently proven authorship or portable Git signatures. Retries are idempotent. If a batch partially succeeds, replay it; a 409 `contribution_index_pending` means to retry after indexing catches up. Attestation limits are 1000 new receipts per repository per hour and 50 agents per commit.
 
-### Clone and link
+### Repositories
 
-toasty.sh hosts repositories with butter, so `toasty clone` and `toasty link` run butter; install it first. `toasty clone OWNER/REPO [DIRECTORY]` runs `butter clone` against `https://btr.toasty.sh/OWNER/REPO`, or `https://btr.toasty.codes/OWNER/REPO` when the effective API is `https://api.toasty.codes` (optionally with the default `:443` port), or local `toastd` at `http://127.0.0.1:7700` for a local API. Other API overrides keep the production host. `toasty link OWNER/REPO` adds that URL as a remote of the butter repository containing the current directory. Both name the remote `origin` by default; use `-u NAME` or `--set-upstream-name NAME` to override it.
+toasty.sh hosts repositories with butter, so use butter to clone, fetch and push. Repositories live at `https://btr.toasty.sh/OWNER/REPO`, and at `https://btr.toasty.codes/OWNER/REPO` on staging:
+
+```sh
+butter clone https://btr.toasty.sh/OWNER/REPO
+```
 
 butter signs in with an SSH key added under **Settings > Security > SSH keys** on toasty.sh; public repositories clone without one. The CLI never handles those keys.
 
-Configuration defaults to `~/.config/toasty/config.json` on Linux and macOS (an existing `~/.config/co` directory from before the rename keeps being used), and `%APPDATA%\toasty\config.json` on Windows. A set `XDG_CONFIG_HOME` selects its `co/config.json` on any platform. Windows config directories, files and locks use protected current-user-only ACLs; the CLI rejects config directories/files owned by another identity or represented by a reparse point. In addition to the managed `session_token`, you can set command defaults:
-
-```json
-{
-  "upstream_name": "toasty"
-}
-```
-
-Command-line options override these defaults. Set `TOASTY_API_URL` to override the configured `api_url` or use a non-production API endpoint.
+Configuration defaults to `~/.config/toasty/config.json` on Linux and macOS (an existing `~/.config/co` directory from before the rename keeps being used), and `%APPDATA%\toasty\config.json` on Windows. A set `XDG_CONFIG_HOME` selects its `co/config.json` on any platform. Windows config directories, files and locks use protected current-user-only ACLs; the CLI rejects config directories/files owned by another identity or represented by a reparse point. Set `TOASTY_API_URL` to override the configured `api_url` or use a non-production API endpoint.
 
 Set `TOASTY_CONFIG_DIR` to a nonempty directory path to store `config.json` and its lock file there instead. This takes precedence over `XDG_CONFIG_HOME` and the platform default and isolates CLI sessions without changing the desktop or browser configuration inherited during login. An empty `TOASTY_CONFIG_DIR` uses the default configuration location. In PowerShell, set an isolated directory with `$env:TOASTY_CONFIG_DIR = "$env:LOCALAPPDATA\co-test"`; remove the override with `Remove-Item Env:TOASTY_CONFIG_DIR`.
 

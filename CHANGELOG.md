@@ -9,9 +9,10 @@ All notable changes are documented here. This project follows semantic versionin
 - The CLI is now `toasty`, for toasty.sh, and every installer also adds `tsy` as a short alias.
   Your existing sign-in, agent grants and `CO_*` environment variables keep working; new
   `TOASTY_*` names take precedence.
-- `toasty clone` and `toasty link` now use butter, which toasty.sh hosts repositories with,
-  and sign in with the SSH keys you add in your toasty.sh settings. The Git credential
-  helper and the `--jj` option are gone; an existing `jj` setting is ignored.
+- toasty.sh hosts repositories with butter, so `toasty clone`, `toasty link` and the Git
+  credential helper are gone. Run `butter clone` with the repository's butter URL instead;
+  butter signs in with the SSH keys you add in your toasty.sh settings. Existing `jj` and
+  `upstream_name` settings are ignored.
 - `toasty doctor` checks for butter instead of Git.
 - Runners check out repositories hosted with butter, downloading a pinned butter build on
   Linux x86_64 or using `butter` from `PATH` elsewhere.
