@@ -25,7 +25,8 @@ if args[0]=='rm':
 if args[0]=='image':
  print('1' if os.environ['TOASTY_STEP_CASE']=='cache' else '0');sys.exit(0)
 if args[0]=='info':
- print('false' if os.environ['TOASTY_STEP_CASE']=='no-network' else 'true');sys.exit(0)
+ rootless='false' if os.environ['TOASTY_STEP_CASE']=='no-network' else 'true'
+ print(rootless+' /usr/bin/pasta' if 'Pasta' in args[-1] else rootless);sys.exit(0)
 if args[0]=='stop':
  pathlib.Path(os.environ['TOASTY_STEP_STOP']).write_text('stopped');sys.exit(0)
 volumes={}
@@ -55,6 +56,48 @@ sys.stdout.write('before sec');sys.stdout.flush();time.sleep(0.01)
 sys.stdout.write('ret after\n');sys.stdout.flush()
 sys.exit(7 if os.environ['TOASTY_STEP_CASE']=='failure' else 0)
 `
+
+func TestRunnerOutboundNeedsRootlessPasta(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("shell fixture")
+	}
+	for name, scenario := range map[string]struct {
+		script string
+		want   bool
+	}{
+		"available":     {"echo 'true /usr/libexec/podman/pasta'", true},
+		"missing pasta": {"echo 'true '", false},
+		"rootful":       {"echo 'false /usr/bin/pasta'", false},
+		"old podman":    {"echo \"can't evaluate field Pasta\" >&2; exit 125", false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			bin := t.TempDir()
+			writeFixture(t, filepath.Join(bin, "podman"), "#!/bin/sh\n"+scenario.script+"\n", 0500)
+			t.Setenv("PATH", bin)
+			if got := rootlessRunnerOutbound(t.Context()); got != scenario.want {
+				t.Fatalf("outbound available = %t, want %t", got, scenario.want)
+			}
+		})
+	}
+}
+
+func TestRunnerOutboundStepsUsePasta(t *testing.T) {
+	outbound := "outbound"
+	job := runnerAssignment{Scope: "owner"}
+	for name, step := range map[string]runnerStep{
+		"workflow": {WorkflowNetwork: &outbound, GitHub: true},
+		"action":   {ActionNetwork: &outbound, ActionEnvironment: &map[string]string{}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if network, valid := runnerStepNetwork(job, step); network != "pasta" || !valid {
+				t.Fatalf("network = %q, valid = %t", network, valid)
+			}
+		})
+	}
+	if network, valid := runnerStepNetwork(job, runnerStep{}); network != "none" || !valid {
+		t.Fatalf("default network = %q, valid = %t", network, valid)
+	}
+}
 
 func TestRunnerStepMatchesCompiledRust(t *testing.T) {
 	if runtime.GOOS != "linux" {

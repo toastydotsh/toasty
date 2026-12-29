@@ -163,15 +163,19 @@ func validRunnerSecrets(job runnerAssignment) bool {
 	return true
 }
 
+// pasta leaves the host's loopback unreachable by default. Podman 6 removed
+// slirp4netns.
+const runnerOutboundNetwork = "pasta"
+
 func runnerStepNetwork(job runnerAssignment, step runnerStep) (string, bool) {
 	allowedScope := job.Scope == "public" || job.Scope == "owner"
 	if step.WorkflowNetwork != nil {
-		return "slirp4netns:allow_host_loopback=false", *step.WorkflowNetwork == "outbound" && step.GitHub && allowedScope
+		return runnerOutboundNetwork, *step.WorkflowNetwork == "outbound" && step.GitHub && allowedScope
 	}
 	if step.ActionNetwork == nil {
 		return "none", true
 	}
-	return "slirp4netns:allow_host_loopback=false", *step.ActionNetwork == "outbound" && step.ActionEnvironment != nil && allowedScope
+	return runnerOutboundNetwork, *step.ActionNetwork == "outbound" && step.ActionEnvironment != nil && allowedScope
 }
 
 func validRunnerAssignment(job runnerAssignment, apiOrigin string) bool {

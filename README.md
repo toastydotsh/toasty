@@ -106,7 +106,7 @@ The runner advertises concurrent CPU-slot support. A 32-vCPU host can run 4, 8, 
 
 Rootless Podman and a locally available image are required for execution. The default pinned Alpine image supports shell steps; set `TOASTY_MACHINE_IMAGE` to another already provisioned image pinned by `@sha256:` for builds needing other tools. Checkout uses a short-lived pull-only token outside the container. Steps have no network or host credentials, a 10-minute per-step and 30-minute total limit. Changed output suffixes are uploaded about every 500 ms while commands run, with at most 16 KiB per step and 128 KiB per job, including visible truncation notices. Each batch carries UTF-8 byte offsets and a cumulative SHA-256 digest. The server acknowledges only persisted, verified content; missing or mismatched logs trigger a full snapshot repair. Temporary log-upload failures retry without stopping execution; final output and its digest are sent with the result. Failed lease renewals stop checkout or execution before the reservation expires; a disconnected or cancelled run cannot report success after its lease expires.
 
-Public and owner-scoped runners support the same job types. An action declaring outbound networking requires rootless Podman and `slirp4netns`; capable runners advertise support regardless of enrollment scope. Only that action step receives networking, with host loopback disabled. Ordinary steps remain network-isolated. This is not a public-Internet-only filter: runner operators must isolate sensitive private networks. Repository authorization, explicitly selected secrets and pull-request restrictions remain enforced by the controller (D155).
+Public and owner-scoped runners support the same job types. An action declaring outbound networking requires rootless Podman with pasta, which `podman info --format '{{.Host.Pasta.Executable}}'` must report; capable runners advertise support regardless of enrollment scope. Only that action step receives networking, with the host's loopback unreachable. Host services listening on other addresses, or on all interfaces, stay reachable. Ordinary steps remain network-isolated. This is not a public-Internet-only filter: runner operators must isolate sensitive private networks. Repository authorization, explicitly selected secrets and pull-request restrictions remain enforced by the controller (D155).
 
 `toasty workflow check` validates `.co/workflows/*.ts` in the current repository, or a single direct file with `toasty workflow check .co/workflows/verify.ts`. Install `@cocodes/workflows` into the repository first and run the command at the repository root. The checker requires Bun, parses TypeScript without evaluating repository code or contacting the API, and reports file/line diagnostics. Dynamic job generation is unsupported in v1.
 
@@ -119,7 +119,7 @@ steps. Provision the platform's `deploy/runner/Containerfile` image and pin its
 manifest digest in `TOASTY_MACHINE_IMAGE`. The image label
 `io.toasty.sh.github-actions=1` enables the `github-actions-v1` capability; the
 minimal Alpine fallback does not advertise it. Outbound jobs also require
-rootless Podman and `slirp4netns` (D156).
+rootless Podman with pasta (D156).
 
 Compatible jobs have isolated writable HOME, tool-cache and command-file mounts.
 `GITHUB_ENV`, `GITHUB_PATH` and `GITHUB_OUTPUT` persist bounded state between

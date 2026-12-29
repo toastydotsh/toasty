@@ -147,17 +147,18 @@ func writeRunnerActionInputs(directory string, files []runnerActionFile) error {
 	return nil
 }
 
+// rootlessRunnerOutbound asks Podman for pasta because packages can bundle it
+// outside PATH.
 func rootlessRunnerOutbound(ctx context.Context) bool {
-	for index, probe := range [][]string{{"podman", "info", "--format", "{{.Host.Security.Rootless}}"}, {"slirp4netns", "--version"}} {
-		bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
-		command := exec.CommandContext(bounded, probe[0], probe[1:]...)
-		data, err := command.Output()
-		cancel()
-		if err != nil || index == 0 && strings.TrimSpace(string(data)) != "true" {
-			return false
-		}
+	bounded, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	command := exec.CommandContext(bounded, "podman", "info", "--format", "{{.Host.Security.Rootless}} {{.Host.Pasta.Executable}}")
+	data, err := command.Output()
+	if err != nil {
+		return false
 	}
-	return true
+	rootless, pasta, _ := strings.Cut(strings.TrimSpace(string(data)), " ")
+	return rootless == "true" && pasta != ""
 }
 
 func executeRunnerStep(ctx context.Context, image, checkout string, step runnerStep, job runnerAssignment, logs *runnerLogs, runtimeRoot, cacheRoot string) runnerStepResult {

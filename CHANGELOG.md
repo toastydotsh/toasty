@@ -4,6 +4,11 @@ All notable changes are documented here. This project follows semantic versionin
 
 ## [Unreleased]
 
+### Fixed
+
+- Runners can run steps with outbound networking on Podman 6. These steps now use pasta instead of
+  `slirp4netns`, which Podman 6 removed, so runner hosts need pasta installed.
+
 ## [0.14.0] - 2026-12-21
 
 ### Changed
