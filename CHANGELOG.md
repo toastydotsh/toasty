@@ -4,6 +4,8 @@ All notable changes are documented here. This project follows semantic versionin
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-29
+
 ### Fixed
 
 - Runners can run steps with outbound networking on Podman 6. These steps now use pasta instead of
@@ -115,7 +117,8 @@ All notable changes are documented here. This project follows semantic versionin
 - Validate repository access in `clone` while smart HTTP remains unavailable.
 - Add Linux and macOS release packaging, Nix support, and the global installer.
 
-[Unreleased]: https://github.com/toastydotsh/toasty/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/toastydotsh/toasty/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/toastydotsh/toasty/compare/v0.14.0...v0.14.1
 [0.14.0]: https://github.com/toastydotsh/toasty/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/toastydotsh/toasty/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/toastydotsh/toasty/compare/v0.11.0...v0.12.0
