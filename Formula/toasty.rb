@@ -2,29 +2,29 @@
 class Toasty < Formula
   desc "Human command-line client for toasty.sh"
   homepage "https://toasty.sh"
-  version "0.14.0"
+  version "0.14.1"
   license any_of: ["MIT", "Apache-2.0"]
   depends_on "git"
 
   on_macos do
     on_arm do
-      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.0/toasty-aarch64-apple-darwin.tar.gz"
-      sha256 "03dc86f1cbfdb46cd60083739b8bb08976b36385fa30a09cdef85f4d49146866"
+      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.1/toasty-aarch64-apple-darwin.tar.gz"
+      sha256 "aee6aa013f1540ac5ca190005e3b95850124593ec9f0ad480fccad3ea269de18"
     end
     on_intel do
-      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.0/toasty-x86_64-apple-darwin.tar.gz"
-      sha256 "343fe5d3300b1fe0f8404bc12546141ef690c6e702f280b685953af81f5b04a7"
+      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.1/toasty-x86_64-apple-darwin.tar.gz"
+      sha256 "e829afa6467a565afa8a2b1a19b6d44ab2855de6b93ff3315aa2b3aecd627b33"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.0/toasty-aarch64-unknown-linux-musl.tar.gz"
-      sha256 "ef47631a14dfc11f83a93b782410677743c07d4da749c0202b7c0822af3d78d9"
+      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.1/toasty-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "94e20669f2f9af124fbb1e1341b55bda0a28b4c16b8fe8ad607c365a5b874b69"
     end
     on_intel do
-      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.0/toasty-x86_64-unknown-linux-musl.tar.gz"
-      sha256 "dfd6b4829540968292ee990c554eac142dd51005e44b7e7359b6fa1183d3cacf"
+      url "https://github.com/toastydotsh/toasty/releases/download/v0.14.1/toasty-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "5fabb9e7b17cd1acc36abb442f210241fb4c3f9dd56b24d843bb8eb216e75df9"
     end
   end
 
